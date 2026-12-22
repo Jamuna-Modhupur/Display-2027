@@ -111,6 +111,14 @@ td.y{color:var(--ok);font-weight:600}td.nn{color:var(--no);font-weight:600}
 .xbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute)}.xb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
 #xprint{display:none}
 @media print{body.printing>*:not(#xprint){display:none!important}body.printing #xprint{display:block!important;color:#000;font-family:'Nirmala UI','Noto Sans Bengali',sans-serif}#xprint h2{font-size:16px;margin:0}#xprint h3{font-size:13px;margin:12px 0 4px}#xprint p{font-size:11px;margin:2px 0 8px}#xprint table{border-collapse:collapse;width:100%;font-size:9.5px}#xprint th,#xprint td{border:1px solid #999;padding:3px 4px;text-align:left;white-space:normal}#xprint th{background:#dce8f0}#xprint tr{page-break-inside:avoid}@page{size:A4 landscape;margin:10mm}}
+#entry{margin-bottom:14px}.eh{font-weight:700;font-size:17px;margin:2px 0 8px}
+.ebtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.eb{border:0;border-radius:14px;color:#fff;font:inherit;font-size:18px;font-weight:700;padding:16px 10px;cursor:pointer;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.eb small{display:block;font-size:12.5px;font-weight:400;opacity:.92;margin-top:3px}
+#pdffs{display:grid;grid-template-columns:1fr;gap:8px}
+.pd{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:12px;padding:13px 14px;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
+.pd b{font-size:17px}.pd small{display:block;color:var(--mute);font-size:13px}.pd .r{text-align:right;font-size:13px;white-space:nowrap}
+.pd .r b{font-size:20px;color:var(--ok)}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:20px 16px 30px}
 #upd{position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f5f7a;color:#fff;border:0;border-radius:12px;padding:13px;font:inherit;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:none;cursor:pointer}
 #ver{font-size:12px;opacity:.8}
@@ -122,12 +130,18 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:20px 16px 30px
  <div id="dbody"></div>
 </div>
 <div id="home">
+ <div id="entry"><div class="eh">✍ এন্ট্রি দিন — প্রোগ্রাম বাছুন</div><div class="ebtns"><button class="eb" data-ep="PS" style="background:var(--ps)">Perfect Store<small>স্কিন ও হেয়ার কেয়ার</small></button><button class="eb" data-ep="LUX" style="background:var(--lux)">Lux<small>Bodywash ও International</small></button><button class="eb" data-ep="DOVE" style="background:var(--dove)">Dove Bar<small>গ্রোসার ডিসপ্লে</small></button></div></div>
  <button class="back" id="bDash" style="background:var(--acc);margin-bottom:12px">📊 অফিস ড্যাশবোর্ড (কে কটা Yes/No দিয়েছে)</button>
  <div id="hsum"></div>
  <input class="search" id="q" placeholder="DFF বা দোকানের নাম/কোড লিখে খুঁজুন…">
  <h2 id="cnt"></h2>
  <div id="dffs"></div>
  <div id="hits"></div>
+</div>
+<div id="pick" style="display:none">
+ <div class="top"><button class="back" id="pback">◀ হোম</button><h2 id="pt"></h2></div>
+ <p class="meta" style="margin:-4px 0 12px">নিজের নামে চাপ দিন — আপনার দোকানগুলো চলে আসবে</p>
+ <div id="pdffs"></div>
 </div>
 <div id="view">
  <div class="top"><button class="back" id="back">◀ সব DFF</button><h2 id="vt"></h2></div>
@@ -159,7 +173,7 @@ function home(){const q=$('q').value.trim().toLowerCase();
  $('cnt').textContent=`মোট ${bnD(DFFS.length)} জন DFF · ${bnD(new Set(RECS.map(r=>r.c)).size)}টি দোকান`;
  $('dffs').innerHTML=L.map(d=>`<button class="dff" data-n="${esc(d.n)}"><b>${esc(tc(d.n))}</b><div class="n">${bnD(d.s)} <small>টি দোকান</small></div><div class="tags">${tags(d)}</div></button>`).join('');
  // shop search from home
- let hits='';if(q.length>=2){const H=RECS.filter(r=>r.n.toLowerCase().includes(q)||r.c.toLowerCase().includes(q)).slice(0,40);
+ let hits='';if(q.length>=2){const H=RECS.filter(r=>!BLK.includes(r.p)).filter(r=>r.n.toLowerCase().includes(q)||r.c.toLowerCase().includes(q)).slice(0,40);
   if(H.length)hits='<h2>দোকান পাওয়া গেছে</h2>'+H.map(card).join('');}
  $('hits').innerHTML=hits;}
 function val(v){if(!v)return '<em class="blank">—</em>';if(/^y(es)?$/i.test(v))return '<em class="y">হ্যাঁ (Y)</em>';if(/^no?$/i.test(v))return '<em class="nn">না (N)</em>';return '<em>'+esc(v)+'</em>';}
@@ -242,7 +256,7 @@ function s27list(s,w,fd){const all=(w==='y'?s.y:w==='n'?s.n:s.w).slice().sort((a
   const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(s.g.l+' - '+wl+(fd?' - '+tc(fd):'')+'.csv').replace(/[\\/:*?"<>|]/g,'');document.body.appendChild(a);a.click();a.remove();};}
 const localV=(r,g)=>{if(rejList(r).some(([k])=>k===g.k))return '';return curV(r,g.k,(fields(r).find(x=>x[0]===g.k)||[])[1]);};
 const localF=(r,k)=>curV(r,k,(r.det.find(x=>x[0]===k)||[])[1]);
-function vsum(){const R=RECS.filter(r=>r.d===curD);$('vsum').innerHTML=s27html(s27(R,localV,localF),'২০২৭ — কোন ডিসপ্লেতে কয়টা দোকান রাজি','সংখ্যায় চাপ দিলে দোকানের বিস্তারিত','v');}
+function vsum(){const R=RECS.filter(r=>r.d===curD&&OPEN(r)&&(curP==='ALL'||r.p===curP));$('vsum').innerHTML=s27html(s27(R,localV,localF),'২০২৭ — কোন ডিসপ্লেতে কয়টা দোকান রাজি','সংখ্যায় চাপ দিলে দোকানের বিস্তারিত','v');}
 async function hsum(quiet){const show=(S,note)=>{S.forEach(s=>s.withD=true);$('hsum').innerHTML=s27html(S,'২০২৭ — সব DFF মিলিয়ে কোন ডিসপ্লেতে কয়টা দোকান রাজি',note+' · প্রতি ১ মিনিটে নিজে থেকে আপডেট হয়','h');};
   if(!quiet)show(s27(RECS,localV,localF),SYNC_URL?'অফিস থেকে আনা হচ্ছে…':'এই ফোনে দেওয়া উত্তর থেকে');
   if(!SYNC_URL)return;try{const j=await jsonp('');const M={};(j.rows||[]).forEach(x=>{if(!x.rej)M[x.p+'|'+x.c+'|'+x.f]=x.v;});
@@ -252,8 +266,9 @@ const homeVis=()=>$('home').style.display!=='none'&&!document.hidden&&!(($('s27o
 setInterval(()=>{if(SYNC_URL&&homeVis())hsum(true);},60000);
 document.addEventListener('visibilitychange',()=>{if(SYNC_URL&&homeVis())hsum(true);});
 let curD=null,curP='ALL',cur26='ALL';
-function openD(n){curD=n;curP='ALL';cur26='ALL';$('home').style.display='none';$('view').style.display='block';$('q2').value='';try{history.replaceState(null,'','#'+encodeURIComponent(n));}catch(e){}render();scrollTo(0,0);pull(n);flush();}
-function render(){const R=RECS.filter(r=>r.d===curD);const d=DFFS.find(x=>x.n===curD);
+function openD(n,p){curD=n;curP=p||'ALL';$('pick').style.display='none';cur26='ALL';$('home').style.display='none';$('view').style.display='block';$('q2').value='';try{history.replaceState(null,'','#'+encodeURIComponent(n));}catch(e){}render();scrollTo(0,0);pull(n);flush();}
+const BLK=['NUT'];const OPEN=r=>!BLK.includes(r.p);
+function render(){const R=RECS.filter(r=>r.d===curD&&OPEN(r));const d=DFFS.find(x=>x.n===curD);
  $('vt').textContent=tc(curD)+' — '+bnD(d?d.s:0)+'টি দোকান'+(R.length>(d?d.s:0)?' ('+bnD(R.length)+'টি ডিসপ্লে; একই দোকান একাধিক প্রোগ্রামে আছে)':'');
  const ps=['ALL',...PK.filter(k=>R.some(r=>r.p===k))];
  $('filt').innerHTML=ps.map(k=>`<button data-p="${k}" class="${k===curP?'on':''}">${k==='ALL'?'সব ('+bnD(R.length)+')':esc(PROG[k])+' ('+bnD(R.filter(r=>r.p===k).length)+')'}</button>`).join('');
@@ -270,7 +285,7 @@ function render(){const R=RECS.filter(r=>r.d===curD);const d=DFFS.find(x=>x.n===
  $('list').innerHTML=html||'<div class="empty">কোনো দোকান পাওয়া যায়নি</div>';progTop();vsum();}
 $('dffs').onclick=e=>{const b=e.target.closest('.dff');if(b)openD(b.dataset.n);};
 $('filt').onclick=e=>{const b=e.target.closest('button');if(b){curP=b.dataset.p;render();}};
-function progTop(){if(!curD)return;const R=RECS.filter(r=>r.d===curD);let a=0,b=0,shops=0;R.forEach(r=>{const [n,t]=filled(r);a+=n;b+=t;if(n===t)shops++;});
+function progTop(){if(!curD)return;const R=RECS.filter(r=>r.d===curD&&OPEN(r)&&(curP==='ALL'||r.p===curP));let a=0,b=0,shops=0;R.forEach(r=>{const [n,t]=filled(r);a+=n;b+=t;if(n===t)shops++;});
  $('prog').innerHTML=`পূরণ হয়েছে: <b>${bnD(shops)}/${bnD(R.length)}</b> ডিসপ্লে সম্পূর্ণ · ${bnD(a)}/${bnD(b)} ঘর<div class="bar"><i style="width:${b?a/b*100:0}%"></i></div>`;syncStatus();}
 document.addEventListener('change',e=>{const s=e.target.closest('select[data-k]');if(!s)return;const el=s.closest('.shop');const r=RECS[+el.dataset.i];
  const A=getA(r);A[s.dataset.k]=s.value;A._t=new Date().toISOString();setA(r,A);queue(r,s.dataset.k,s.value);
@@ -333,8 +348,19 @@ $('bSend').onclick=async()=>{const R=RECS.filter(r=>r.d===curD);const rows=[['Pr
 if(!SYNC_URL)$('bDash').style.display='none';
 $('bDash').onclick=dash;$('dref').onclick=dash;$('dback').onclick=()=>{$('dash').style.display='none';$('home').style.display='block';};
 $('f26').onclick=e=>{const b=e.target.closest('button');if(b){cur26=b.dataset.s;render();}};
-$('back').onclick=()=>{$('view').style.display='none';$('home').style.display='block';hsum();try{history.replaceState(null,'',location.pathname);}catch(e){}};
+$('back').onclick=()=>{if(entP){showPick(entP);return;}$('view').style.display='none';$('home').style.display='block';hsum();try{history.replaceState(null,'',location.pathname);}catch(e){}};
 $('q').oninput=home;$('q2').oninput=render;
+// ===== entry: program button → DFF name → that DFF's shops for the program =====
+let entP=null;
+function showPick(p){entP=p;$('home').style.display='none';$('view').style.display='none';$('dash').style.display='none';$('pick').style.display='block';
+ $('pt').textContent=SH[p]+' — এন্ট্রি';
+ const by={};RECS.filter(r=>r.p===p).forEach(r=>{const o=by[r.d]=by[r.d]||{t:0,f:0,y:0};o.t++;const [n,t]=filled(r);if(n===t)o.f++;const g=GATES.find(x=>x.p===p);if(g&&localV(r,g)==='Y')o.y++;});
+ $('pdffs').innerHTML=Object.keys(by).sort((a,b)=>tc(a).localeCompare(tc(b))).map(d=>`<button class="pd" data-n="${esc(d)}" style="border-left-color:${COL[p]}"><div><b>${esc(tc(d))}</b><small>${bnD(by[d].t)}টি দোকান · পূরণ ${bnD(by[d].f)}/${bnD(by[d].t)}</small></div><div class="r"><b>${bnD(by[d].y)}</b><br>রাজি</div></button>`).join('')||'<div class="empty">এই প্রোগ্রামে কোনো দোকান নেই</div>';
+ try{history.replaceState(null,'',location.pathname);}catch(e){}scrollTo(0,0);}
+document.addEventListener('click',e=>{const b=e.target.closest('.eb');if(b)showPick(b.dataset.ep);});
+$('pdffs').onclick=e=>{const b=e.target.closest('.pd');if(b)openD(b.dataset.n,entP);};
+$('pback').onclick=()=>{entP=null;$('pick').style.display='none';$('home').style.display='block';hsum();};
+$('dffs').addEventListener('click',()=>{entP=null;},true);
 // ===== export: CSV / Excel / PDF (from the 2027 summary boxes) =====
 function xRows(box){const S=S27[box]||[];const sum=[],det=[];
  const st=(s,r)=>s.y.includes(r)?'রাজি':s.n.includes(r)?'রাজি না':'বাকি';
