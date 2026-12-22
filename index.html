@@ -64,7 +64,7 @@ h2{font-size:17px;margin:18px 0 10px;color:var(--mute);font-weight:600}
 #exp{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;position:sticky;top:0;z-index:3}
 #prog{flex:1;min-width:220px;font-size:14px}
 #prog .bar{height:6px;background:var(--chip);border-radius:9px;margin-top:5px;overflow:hidden}#prog .bar i{display:block;height:100%;background:var(--ok)}
-#bSend{font:inherit;border:0;background:var(--ok);color:#fff;padding:9px 16px;border-radius:9px;cursor:pointer}
+#bSend{display:none!important;font:inherit;border:0;background:var(--ok);color:#fff;padding:9px 16px;border-radius:9px;cursor:pointer}
 .info{font-size:13px;color:var(--mute);margin-top:6px}
 .fld{display:block;margin-top:10px}
 .fld span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
@@ -119,6 +119,7 @@ td.y{color:var(--ok);font-weight:600}td.nn{color:var(--no);font-weight:600}
 .pd{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:12px;padding:13px 14px;font:inherit;color:var(--ink);cursor:pointer;text-align:left}
 .pd b{font-size:17px}.pd small{display:block;color:var(--mute);font-size:13px}.pd .r{text-align:right;font-size:13px;white-space:nowrap}
 .pd .r b{font-size:20px;color:var(--ok)}
+#view.entry #sum,#view.entry #f26,#view.entry #q2,#view.entry .xbar{display:none!important}#b26{display:none}#view.entry #b26{display:inline-block}#view.entry.show26 #sum{display:flex!important}#view.entry.show26 #b26{background:var(--acc2)!important}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:20px 16px 30px}
 #upd{position:fixed;left:12px;right:12px;bottom:14px;z-index:60;background:#1f5f7a;color:#fff;border:0;border-radius:12px;padding:13px;font:inherit;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:none;cursor:pointer}
 #ver{font-size:12px;opacity:.8}
@@ -144,7 +145,7 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:20px 16px 30px
  <div id="pdffs"></div>
 </div>
 <div id="view">
- <div class="top"><button class="back" id="back">◀ সব DFF</button><h2 id="vt"></h2></div>
+ <div class="top"><button class="back" id="back">◀ সব DFF</button><button class="back" id="b26" style="background:var(--acc)">📋 ২০২৬ সারাংশ</button><h2 id="vt"></h2></div>
  <div id="vsum"></div>
  <div id="sum"></div>
  <div class="filt" id="filt"></div>
@@ -266,17 +267,18 @@ const homeVis=()=>$('home').style.display!=='none'&&!document.hidden&&!(($('s27o
 setInterval(()=>{if(SYNC_URL&&homeVis())hsum(true);},60000);
 document.addEventListener('visibilitychange',()=>{if(SYNC_URL&&homeVis())hsum(true);});
 let curD=null,curP='ALL',cur26='ALL';
-function openD(n,p){curD=n;curP=p||'ALL';$('pick').style.display='none';cur26='ALL';$('home').style.display='none';$('view').style.display='block';$('q2').value='';try{history.replaceState(null,'','#'+encodeURIComponent(n));}catch(e){}render();scrollTo(0,0);pull(n);flush();}
+function openD(n,p){curD=n;curP=p||'ALL';$('view').classList.remove('show26');$('b26').textContent='📋 ২০২৬ সারাংশ';$('pick').style.display='none';cur26='ALL';$('home').style.display='none';$('view').style.display='block';$('q2').value='';try{history.replaceState(null,'','#'+encodeURIComponent(n));}catch(e){}render();scrollTo(0,0);pull(n);flush();}
 const BLK=['NUT'];const OPEN=r=>!BLK.includes(r.p);
 function render(){const R=RECS.filter(r=>r.d===curD&&OPEN(r));const d=DFFS.find(x=>x.n===curD);
- $('vt').textContent=tc(curD)+' — '+bnD(d?d.s:0)+'টি দোকান'+(R.length>(d?d.s:0)?' ('+bnD(R.length)+'টি ডিসপ্লে; একই দোকান একাধিক প্রোগ্রামে আছে)':'');
- const ps=['ALL',...PK.filter(k=>R.some(r=>r.p===k))];
+ /*onlyprog*/const one=typeof entP!=='undefined'&&entP&&curP!=='ALL';$('view').classList.toggle('entry',!!one);$('b26').style.display=(one&&!['PS','LUX'].includes(curP))?'none':'';
+ $('vt').textContent=one?tc(curD)+' — '+SH[curP]+' · '+bnD(R.filter(r=>r.p===curP).length)+'টি দোকান':tc(curD)+' — '+bnD(d?d.s:0)+'টি দোকান'+(R.length>(d?d.s:0)?' ('+bnD(R.length)+'টি ডিসপ্লে; একই দোকান একাধিক প্রোগ্রামে আছে)':'');
+ const ps=one?[]:['ALL',...PK.filter(k=>R.some(r=>r.p===k))];
  $('filt').innerHTML=ps.map(k=>`<button data-p="${k}" class="${k===curP?'on':''}">${k==='ALL'?'সব ('+bnD(R.length)+')':esc(PROG[k])+' ('+bnD(R.filter(r=>r.p===k).length)+')'}</button>`).join('');
  // 2026 status summary per program
  const SN={PS:'Perfect Store ২০২৬',LUX:'Lux Bodywash Display ২০২৬'};
- $('sum').innerHTML=['PS','LUX'].filter(k=>R.some(r=>r.p===k)).map(k=>{const A=R.filter(r=>r.p===k),y=A.filter(r=>S26(r)==='Y').length,n=A.filter(r=>S26(r)==='N').length;
+ $('sum').innerHTML=['PS','LUX'].filter(k=>R.some(r=>r.p===k)&&(curP==='ALL'||k===curP)).map(k=>{const A=R.filter(r=>r.p===k),y=A.filter(r=>S26(r)==='Y').length,n=A.filter(r=>S26(r)==='N').length;
   return `<div class="sbox" style="border-top-color:${COL[k]}"><span>${SN[k]}</span><div><b class="y">${bnD(y)}</b> হ্যাঁ <b class="nn">${bnD(n)}</b> না <small>/ মোট ${bnD(A.length)}</small></div></div>`;}).join('');
- const has26=R.some(r=>S26(r)!==null);
+ const has26=R.some(r=>(curP==='ALL'||r.p===curP)&&S26(r)!==null);
  $('f26').innerHTML=has26?['ALL','Y','N'].map(k=>`<button data-s="${k}" class="${k===cur26?'on':''}">${k==='ALL'?'২০২৬: সব':k==='Y'?'২০২৬-এ ছিল (হ্যাঁ)':'২০২৬-এ ছিল না (না)'}</button>`).join(''):'';
  const q=$('q2').value.trim().toLowerCase();
  const L=R.filter(r=>(curP==='ALL'||r.p===curP)&&(cur26==='ALL'||S26(r)===cur26)&&(!q||r.n.toLowerCase().includes(q)||r.c.toLowerCase().includes(q)||r.rt.toLowerCase().includes(q)))
@@ -350,6 +352,7 @@ $('bDash').onclick=dash;$('dref').onclick=dash;$('dback').onclick=()=>{$('dash')
 $('f26').onclick=e=>{const b=e.target.closest('button');if(b){cur26=b.dataset.s;render();}};
 $('back').onclick=()=>{if(entP){showPick(entP);return;}$('view').style.display='none';$('home').style.display='block';hsum();try{history.replaceState(null,'',location.pathname);}catch(e){}};
 $('q').oninput=home;$('q2').oninput=render;
+$('b26').onclick=()=>{const v=$('view'),on=v.classList.toggle('show26');$('b26').textContent=on?'✕ ২০২৬ বন্ধ':'📋 ২০২৬ সারাংশ';if(on)$('sum').scrollIntoView({behavior:'smooth',block:'center'});};
 // ===== entry: program button → DFF name → that DFF's shops for the program =====
 let entP=null;
 function showPick(p){entP=p;$('home').style.display='none';$('view').style.display='none';$('dash').style.display='none';$('pick').style.display='block';
